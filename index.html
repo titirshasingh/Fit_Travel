@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>FitTravel — Colorful Adventure Fitness</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#f2f8ff;
+      --card:#ffffff;
+      --accent:#0a7cff;
+      --accent2:#00c896;
+      --text:#1f1f1f;
+      --muted:#444;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Poppins, sans-serif;background:var(--bg);color:var(--text);}
+
+    header{background:linear-gradient(135deg,var(--accent),var(--accent2));padding:22px;color:#fff;font-size:22px;text-align:center;font-weight:700;position:sticky;top:0;z-index:20}
+
+    nav{display:flex;justify-content:center;gap:25px;background:#1f1f1f;padding:12px;position:sticky;top:75px;z-index:19}
+    nav a{color:white;text-decoration:none;font-size:16px}
+    nav a:hover{color:var(--accent2)}
+
+    .hero{height:70vh;background:url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e') center/cover no-repeat;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;color:#fff;text-shadow:0 0 12px #000;padding:20px}
+    .hero h1{font-size:50px;margin:0 0 10px}
+    .hero p{font-size:20px;margin:0 0 20px}
+    .cta button{background:var(--accent2);border:none;padding:12px 20px;border-radius:10px;color:white;font-weight:700;margin:5px;cursor:pointer}
+
+    .section{background:white;margin:40px auto;padding:40px 20px;border-radius:20px;max-width:1150px;box-shadow:0 4px 12px rgba(0,0,0,0.1)}
+    .section h2{text-align:center;font-size:32px;margin-bottom:20px;color:var(--accent)}
+
+    .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
+    .card{background:#ffffff;border-radius:15px;padding:15px;box-shadow:0 4px 12px rgba(0,0,0,0.08);transition:0.3s}
+    .card:hover{transform:translateY(-8px)}
+    .card img{width:100%;border-radius:12px;height:150px;object-fit:cover}
+    .card h3{margin:12px 0 6px;font-size:20px}
+    .card p{color:#555;font-size:14px;margin:0}
+
+    #map{width:100%;height:300px;border-radius:15px;margin-top:10px}
+
+    .tracker-box{max-width:450px;margin:auto;background:#e8f7ff;padding:20px;border-radius:18px;box-shadow:0 4px 12px rgba(0,0,0,0.1)}
+    input,select{width:100%;padding:12px;margin-top:8px;border:1px solid #ccc;border-radius:10px}
+    button{padding:12px;border-radius:10px;border:none;cursor:pointer;font-weight:700}
+    .save{background:var(--accent);color:white}
+    .clear{background:#ff4b4b;color:white}
+
+    #logList p{background:white;padding:8px;border-radius:8px;margin:5px 0;font-size:14px;box-shadow:0 2px 5px rgba(0,0,0,0.1)}
+
+    .testimonial-box{display:flex;overflow-x:auto;gap:15px;padding-bottom:10px}
+    .testimonial{min-width:260px;background:#f0fff6;border-radius:15px;padding:15px;font-size:14px;box-shadow:0 3px 8px rgba(0,0,0,0.1)}
+
+    footer{text-align:center;padding:20px;color:#444;background:#e2f7ff;margin-top:40px;font-size:14px}
+  </style>
+</head>
+<body>
+
+<header>FitTravel — Explore • Move • Transform</header>
+
+<nav>
+  <a href="#home">Home</a>
+  <a href="#packages">Trips</a>
+  <a href="#track">Tracker</a>
+  <a href="#map">Map</a>
+  <a href="#book">Book</a>
+</nav>
+
+<section class="hero" id="home">
+  <h1>Travel + Fitness = Better You</h1>
+  <p>Colorful, energetic journeys designed to make you stronger.</p>
+  <div class="cta">
+    <button onclick="document.getElementById('packages').scrollIntoView({behavior:'smooth'})">Explore Trips</button>
+    <button onclick="document.getElementById('track').scrollIntoView({behavior:'smooth'})">Track Fitness</button>
+  </div>
+</section>
+
+<section class="section" id="packages">
+  <h2>Adventure Fitness Trips</h2>
+  <div class="cards">
+    <div class="card"><img src="https://images.unsplash.com/photo-1501785888041-af3ef285b470"><h3>Himalayan Power Trek</h3><p>7-day altitude + strength training</p></div>
+    <div class="card"><img src="https://images.unsplash.com/photo-1491553895911-0055eca6402d"><h3>Beach Yoga Retreat</h3><p>Relaxation + flexibility + calm</p></div>
+    <div class="card"><img src="https://images.unsplash.com/photo-1506377247377-2a5b3b417ebb"><h3>Cycling Europe</h3><p>Endurance + scenic travel</p></div>
+  </div>
+</section>
+
+<section class="section" id="track">
+  <h2>Fitness Tracker</h2>
+  <div class="tracker-box">
+    <input id="workout" placeholder="Workout (Running, Yoga...)" />
+    <input id="duration" type="number" placeholder="Duration (minutes)" />
+    <button class="save" onclick="addLog()">Save Workout</button>
+    <button class="clear" onclick="clearLogs()">Clear</button>
+    <div id="logList"></div>
+    <h3 style="margin-top:20px;text-align:center;color:var(--accent)">Weekly Summary</h3>
+    <canvas id="chart"></canvas>
+  </div>
+</section>
+
+<section class="section" id="map">
+  <h2>Trip Destinations Map</h2>
+  <div id="map"></div>
+</section>
+
+<section class="section">
+  <h2>Testimonials</h2>
+  <div class="testimonial-box">
+    <div class="testimonial">“Best trip ever! Got fitter while having fun.” – Asha</div>
+    <div class="testimonial">“Loved the coaches and energy.” – Tom</div>
+    <div class="testimonial">“Perfect balance of fitness + vacation.” – Priya</div>
+  </div>
+</section>
+
+<section class="section" id="book">
+  <h2>Book Your Trip</h2>
+  <div class="tracker-box">
+    <input id="name" placeholder="Full Name" />
+    <input id="email" placeholder="Email" />
+    <select id="trip">
+      <option value="Himalayan Power Trek">Himalayan Power Trek</option>
+      <option value="Beach Yoga Retreat">Beach Yoga Retreat</option>
+      <option value="Cycling Europe">Cycling Europe</option>
+    </select>
+    <input id="date" type="date" />
+    <button class="save" onclick="bookTrip()">Confirm Booking</button>
+    <p id="bookingMsg" style="margin-top:10px;color:#333;text-align:center"></p>
+  </div>
+</section>
+
+<footer>© 2025 FitTravel — Colorful Adventure Fitness</footer>
+
+<script>
+  const map = L.map('map').setView([20.5937,78.9629],4);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map);
+  const hubs=[{n:'Himalayan Trek',c:[28,84]},{n:'Goa Yoga',c:[15.5,73.8]},{n:'Europe Cycling',c:[46,9]}];
+  hubs.forEach(h=>L.marker(h.c).addTo(map).bindPopup(h.n));
+
+  function loadLogs(){const logs=JSON.parse(localStorage.getItem('ft_logs')||'[]');const box=document.getElementById('logList');box.innerHTML=logs.map(l=>`<p>${l.name} — ${l.mins} min</p>`).join('');updateChart(logs);}    
+  function addLog(){const name=document.getElementById('workout').value;const mins=parseInt(document.getElementById('duration').value);if(!name||!mins){alert('Fill all fields');return;}const logs=JSON.parse(localStorage.getItem('ft_logs')||'[]');logs.push({name,mins});localStorage.setItem('ft_logs',JSON.stringify(logs));loadLogs();}
+  function clearLogs(){localStorage.removeItem('ft_logs');loadLogs();}
+
+  const ctx=document.getElementById('chart');const chart=new Chart(ctx,{type:'bar',data:{labels:[],datasets:[{label:'Minutes',data:[],backgroundColor:'#0a7cff'}]},options:{scales:{y:{beginAtZero:true}}}});
+  function updateChart(logs){const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];const sums=[0,0,0,0,0,0,0];logs.forEach(l=>{sums[Math.floor(Math.random()*7)]+=l.mins});chart.data.labels=days;chart.data.datasets[0].data=sums;chart.update();}
+
+  function bookTrip(){const n=name.value.trim(),e=email.value.trim(),t=trip.value,d=date.value;if(!n||!e||!d){bookingMsg.textContent='Fill all fields.';return;}bookingMsg.textContent='Booking confirmed!';}
+
+  loadLogs();
+</script>
+
+</body>
+</html>
